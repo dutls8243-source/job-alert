@@ -1,0 +1,36 @@
+name: 채용공고 확인
+on:
+  schedule:
+    - cron: "17 0,4,8 * * *"   # 한국시간 09:17, 13:17, 17:17
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: job-alert
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python monitor.py
+      - name: 결과 저장
+        if: always()
+        run: |
+          [ -f jobs.json ] || exit 0
+          git config user.name "job-alert"
+          git config user.email "actions@users.noreply.github.com"
+          git add jobs.json jobs.md index.html
+          git diff --cached --quiet || (git commit -m "공고 갱신" && git push)
+          mkdir site && cp index.html site/
+      - if: always()
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - if: always()
+        uses: actions/deploy-pages@v4
