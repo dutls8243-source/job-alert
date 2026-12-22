@@ -18,7 +18,8 @@ a{color:var(--accent);text-decoration:none;font-weight:600;display:block}
 <body>
 <main>
 <h1>채용공고 모음</h1>
-<p>목록 갱신: 2026-12-22 16:06</p>
+<p>목록 갱신: 2026-12-22 16:14</p>
+<p><button id="noti" type="button">알림 켜기</button> <small id="notiMsg"></small></p>
 <input id="q" type="search" placeholder="제목 검색"><select id="s"><option value="">전체 기관</option></select>
 <div><label>등록일 <input id="from" type="date"></label> ~ <input id="to" type="date" aria-label="종료일"> <button id="reset" type="button">초기화</button></div>
 <p><label><input id="all" type="checkbox"> 마감 공고도 보기</label></p>
@@ -53,6 +54,34 @@ function render() {
 $("q").oninput = $("s").onchange = $("from").onchange = $("to").onchange = $("all").onchange = render;
 $("reset").onclick = () => { ["q", "s", "from", "to"].forEach(id => $(id).value = ""); render(); };
 render();
+
+// 컴퓨터 알림: 이 페이지가 브라우저에 열려 있는 동안 작동
+const KEY = "seenJobs";
+const idOf = j => j.site + "|" + j.date + "|" + j.title;
+const openJobs = jobs.filter(j => !(j.closed || (j.deadline && j.deadline < today) || (j.expires && j.expires < today)));
+function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
+function store(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} }
+function check() {
+  const on = "Notification" in window && Notification.permission === "granted";
+  $("noti").hidden = on;
+  $("notiMsg").textContent = on ? "알림 켜짐 · 이 창을 닫지 마세요" : "";
+  if (!on) return;
+  const seen = load();
+  if (seen) openJobs.filter(j => !seen.includes(idOf(j))).forEach(j => {
+    const n = new Notification("새 채용공고 · " + j.site, {body: j.title});
+    n.onclick = () => window.open(j.link);
+  });
+  store([...new Set([...(seen || []), ...openJobs.map(idOf)])]);
+}
+$("noti").onclick = async () => {
+  if (!("Notification" in window)) { $("notiMsg").textContent = "이 브라우저는 알림을 지원하지 않아요."; return; }
+  const answer = await Notification.requestPermission();
+  if (answer !== "granted") { $("notiMsg").textContent = "브라우저 설정에서 알림을 허용해 주세요."; return; }
+  check();
+  new Notification("알림이 켜졌어요");
+};
+check();
+setTimeout(() => location.reload(), 30 * 60 * 1000);  // 30분마다 새로고침
 </script>
 </body>
 </html>
