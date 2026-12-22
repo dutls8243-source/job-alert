@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>채용공고 모음</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--text:#1c2430;--sub:#667085;--line:#e4e7ec;--accent:#1d6fd6}
+@media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1a1f26;--text:#e8ebef;--sub:#9aa4b2;--line:#2c333d;--accent:#6aaeff}}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:24px 16px}
+h1{margin:0;font-size:1.5rem}p,small{color:var(--sub)}
+input,select,button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);max-width:100%;margin:0 4px 8px 0}
+article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:8px}
+a{color:var(--accent);text-decoration:none;font-weight:600;display:block}
+</style>
+</head>
+<body>
+<main>
+<h1>채용공고 모음</h1>
+<p>목록 갱신: 2026-12-22 15:20</p>
+<input id="q" type="search" placeholder="제목 검색"><select id="s"><option value="">전체 기관</option></select>
+<div><label>등록일 <input id="from" type="date"></label> ~ <input id="to" type="date" aria-label="종료일"> <button id="reset" type="button">초기화</button></div>
+<p><label><input id="all" type="checkbox"> 마감 공고도 보기</label></p>
+<p id="count"></p>
+<div id="list"></div>
+</main>
+<script>
+const jobs = [{"closed": true, "site": "강원특별자치도청소년상담복지센터", "title": "2026-013호 시간제청소년동반자 공고문", "link": "https://www.gycc.org/news/recruitment.php?boardid=job&mode=view&idx=66", "date": "2026.12.04", "deadline": "2026.12.17"}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-7호 한국청소년상담복지개발원 직원(온라인상담원) 모집", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.11.16", "deadline": "", "expires": "2026.12.16"}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-4호 국립중앙청소년디딤센터 직원 모집", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.11.12", "deadline": "", "expires": "2026.12.12"}, {"closed": true, "site": "강릉시청소년상담복지센터", "title": "2026-04 청소년동반자(시간제) 채용공고", "link": "https://www.gn1388.or.kr/contents.asp?page=128&kind=2&IDX=8194", "date": "2026.10.30", "deadline": ""}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-4호 한국청소년상담복지개발원 청년인턴(체험형) 모집", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.10.26", "deadline": "", "expires": "2026.11.25"}, {"closed": true, "site": "강릉시청소년상담복지센터", "title": "2026-03 청소년동반자(전일제) 채용공고(기간연장)", "link": "https://www.gn1388.or.kr/contents.asp?page=128&kind=2&IDX=8190", "date": "2026.10.20", "deadline": ""}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-6호 한국청소년상담복지개발원 직원 모집", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.10.12", "deadline": "", "expires": "2026.11.11"}, {"closed": true, "site": "강릉시청소년상담복지센터", "title": "2026-03 청소년동반자(전일제) 채용공고", "link": "https://www.gn1388.or.kr/contents.asp?page=128&kind=2&IDX=8188", "date": "2026.10.02", "deadline": ""}, {"closed": true, "site": "강원특별자치도청소년상담복지센터", "title": "2026-011호(청소년안전망팀원) 1명, 2026-012호(전일제청소년동반자) 1명 채용 공고문", "link": "https://www.gycc.org/news/recruitment.php?boardid=job&mode=view&idx=64", "date": "2026.09.21", "deadline": "2026.10.14"}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-3호 국립중앙청소년디딤센터 직원 모집", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.09.07", "deadline": "", "expires": "2026.10.07"}, {"closed": true, "site": "강원특별자치도청소년상담복지센터", "title": "2026-009호 청소년안전망팀원 1명, 2026-010호 시간제청소년동반자 1명 채용 공고문", "link": "https://www.gycc.org/news/recruitment.php?boardid=job&mode=view&idx=61", "date": "2026.09.01", "deadline": "2026.09.14"}, {"closed": true, "site": "강원특별자치도청소년상담복지센터", "title": "2026-007호 청소년안전망팀원(육아대체인력) 1명, 2026-008호 시간제청소년동반자 1명 채용 공고문", "link": "https://www.gycc.org/news/recruitment.php?boardid=job&mode=view&idx=60", "date": "2026.08.25", "deadline": "2026.09.07"}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-3호 한국청소년상담복지개발원 청년인턴(체험형) 모집", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.08.04", "deadline": "", "expires": "2026.09.03"}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-2호 국립청소년인터넷드림마을 직원 모집 공고", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.08.03", "deadline": "", "expires": "2026.09.02"}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-2호 국립대구청소년디딤센터 직원 채용", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.07.29", "deadline": "", "expires": "2026.08.28"}, {"closed": true, "site": "강원특별자치도청소년상담복지센터", "title": "2026-006호 시간제청소년동반자 공고문", "link": "https://www.gycc.org/news/recruitment.php?boardid=job&mode=view&idx=59", "date": "2026.07.28", "deadline": "2026.08.10"}, {"closed": true, "site": "강원특별자치도청소년상담복지센터", "title": "2026-005호 시간제청소년동반자 공고문", "link": "https://www.gycc.org/news/recruitment.php?boardid=job&mode=view&idx=58", "date": "2026.07.06", "deadline": "2026.07.13"}, {"closed": true, "site": "강원특별자치도청소년상담복지센터", "title": "2026-004호 시간제청소년동반자 공고문", "link": "https://www.gycc.org/news/recruitment.php?boardid=job&mode=view&idx=57", "date": "2026.06.02", "deadline": "2026.06.15"}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-5호 한국청소년상담복지개발원 직원(사이버상담원) 모집", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.05.28", "deadline": "", "expires": "2026.06.27"}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-4호 한국청소년상담복지개발원 직원 모집", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.05.26", "deadline": "", "expires": "2026.06.25"}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-1호 청소년매체환경보호센터 직원(청소년유해매체 점검단) 모집", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.05.22", "deadline": "", "expires": "2026.06.21"}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-2호 국립중앙청소년디딤센터 직원 모집", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.05.13", "deadline": "", "expires": "2026.06.12"}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-1호 국립청소년인터넷드림마을 직원(조리) 모집", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.05.07", "deadline": "", "expires": "2026.06.06"}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-2호 한국청소년상담복지개발원 청년인턴(체험형) 모집", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.04.29", "deadline": "", "expires": "2026.05.29"}, {"closed": true, "site": "강릉시청소년상담복지센터", "title": "2026-02 솔향친구랑 팀원 채용 공고", "link": "https://www.gn1388.or.kr/contents.asp?page=128&kind=2&IDX=8175", "date": "2026.04.24", "deadline": ""}, {"site": "한국청소년상담복지개발원", "title": "[채용공고] 2026-3호 한국청소년상담복지개발원 직원 모집", "link": "https://www.kyci.or.kr/boardManagement/board_recruitment.asp", "date": "2026.04.15", "deadline": "", "expires": "2026.05.15"}, {"closed": true, "site": "강릉시청소년상담복지센터", "title": "2026-02 청소년동반자(시간제) 채용공고", "link": "https://www.gn1388.or.kr/contents.asp?page=128&kind=2&IDX=8160", "date": "2026.02.14", "deadline": ""}, {"closed": true, "site": "강릉시청소년상담복지센터", "title": "2026-01 청소년안전망 팀원 채용공고", "link": "https://www.gn1388.or.kr/contents.asp?page=128&kind=2&IDX=8158", "date": "2026.01.29", "deadline": ""}, {"closed": true, "site": "강릉시청소년상담복지센터", "title": "2026-01 솔향친구랑 팀원 채용공고", "link": "https://www.gn1388.or.kr/contents.asp?page=128&kind=2&IDX=8157", "date": "2026.01.27", "deadline": ""}];
+const $ = id => document.getElementById(id);
+const today = new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Seoul"}).replaceAll("-", ".");
+[...new Set(jobs.map(j => j.site))].forEach(s => $("s").add(new Option(s, s)));
+function el(tag, text) { const e = document.createElement(tag); e.textContent = text; return e; }
+function render() {
+  const from = $("from").value.replaceAll("-", "."), to = $("to").value.replaceAll("-", ".");
+  const shown = jobs.filter(j => ($("all").checked || !(j.closed || (j.deadline && j.deadline < today) || (j.expires && j.expires < today)))
+    && (!from || j.date >= from) && (!to || j.date <= to)
+    && (!$("s").value || j.site === $("s").value)
+    && j.title.toLowerCase().includes($("q").value.toLowerCase()));
+  $("count").textContent = shown.length + "건";
+  $("list").replaceChildren(...shown.map(j => {
+    const card = document.createElement("article");
+    const link = el("a", j.title);
+    link.href = j.link; link.target = "_blank"; link.rel = "noopener";
+    let info = j.site + " · 등록 " + j.date;
+    if (j.deadline) info += " · 마감 " + j.deadline + "";
+    if (j.closed || (j.deadline && j.deadline < today) || (j.expires && j.expires < today)) info += " (접수 종료)";
+    card.append(link, el("small", info));
+    return card;
+  }));
+  if (!shown.length) $("list").append(el("p", "조건에 맞는 접수 중 공고가 없어요."));
+}
+$("q").oninput = $("s").onchange = $("from").onchange = $("to").onchange = $("all").onchange = render;
+$("reset").onclick = () => { ["q", "s", "from", "to"].forEach(id => $(id).value = ""); render(); };
+render();
+</script>
+</body>
+</html>

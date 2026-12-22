@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>채용공고 모음</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--text:#1c2430;--sub:#667085;--line:#e4e7ec;--accent:#1d6fd6}
+@media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1a1f26;--text:#e8ebef;--sub:#9aa4b2;--line:#2c333d;--accent:#6aaeff}}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:24px 16px}
+h1{margin:0;font-size:1.5rem}p,small{color:var(--sub)}
+input,select,button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);max-width:100%;margin:0 4px 8px 0}
+article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:8px}
+a{color:var(--accent);text-decoration:none;font-weight:600;display:block}
+</style>
+</head>
+<body>
+<main>
+<h1>채용공고 모음</h1>
+<p>목록 갱신: __UPDATED__</p>
+<input id="q" type="search" placeholder="제목 검색"><select id="s"><option value="">전체 기관</option></select>
+<div><label>등록일 <input id="from" type="date"></label> ~ <input id="to" type="date" aria-label="종료일"> <button id="reset" type="button">초기화</button></div>
+<p><label><input id="all" type="checkbox"> 마감 공고도 보기</label></p>
+<p id="count"></p>
+<div id="list"></div>
+</main>
+<script>
+const jobs = __JOBS__;
+const $ = id => document.getElementById(id);
+const today = new Date().toLocaleDateString("sv-SE", {timeZone: "Asia/Seoul"}).replaceAll("-", ".");
+[...new Set(jobs.map(j => j.site))].forEach(s => $("s").add(new Option(s, s)));
+function el(tag, text) { const e = document.createElement(tag); e.textContent = text; return e; }
+function render() {
+  const from = $("from").value.replaceAll("-", "."), to = $("to").value.replaceAll("-", ".");
+  const shown = jobs.filter(j => ($("all").checked || !(j.closed || (j.deadline && j.deadline < today) || (j.expires && j.expires < today)))
+    && (!from || j.date >= from) && (!to || j.date <= to)
+    && (!$("s").value || j.site === $("s").value)
+    && j.title.toLowerCase().includes($("q").value.toLowerCase()));
+  $("count").textContent = shown.length + "건";
+  $("list").replaceChildren(...shown.map(j => {
+    const card = document.createElement("article");
+    const link = el("a", j.title);
+    link.href = j.link; link.target = "_blank"; link.rel = "noopener";
+    let info = j.site + " · 등록 " + j.date;
+    if (j.deadline) info += " · 마감 " + j.deadline + "";
+    if (j.closed || (j.deadline && j.deadline < today) || (j.expires && j.expires < today)) info += " (접수 종료)";
+    card.append(link, el("small", info));
+    return card;
+  }));
+  if (!shown.length) $("list").append(el("p", "조건에 맞는 접수 중 공고가 없어요."));
+}
+$("q").oninput = $("s").onchange = $("from").onchange = $("to").onchange = $("all").onchange = render;
+$("reset").onclick = () => { ["q", "s", "from", "to"].forEach(id => $(id).value = ""); render(); };
+render();
+</script>
+</body>
+</html>
