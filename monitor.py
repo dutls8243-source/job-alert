@@ -1,4 +1,4 @@
-import json, re, sys
+import json, re, sys, time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urljoin
@@ -141,16 +141,18 @@ def fetch(site):
             and not any(w in v["title"] for w in EXCLUDE)}
 
 
-def write_html(jobs):
+def write_html(jobs, errors=()):
     items = sorted(jobs.values(), key=lambda j: j["date"], reverse=True)
     data = json.dumps(items, ensure_ascii=False).replace("<", "\\u003c")
     page = Path(__file__).with_name("template.html").read_text(encoding="utf-8")
     page = page.replace("__UPDATED__", datetime.now(KST).strftime("%Y-%m-%d %H:%M"))
+    failed = json.dumps(list(errors), ensure_ascii=False).replace("<", "\\u003c")
+    page = page.replace("__ERRORS__", failed)
     Path("index.html").write_text(page.replace("__JOBS__", data), encoding="utf-8")
 
 
-def save(jobs):
-    write_html(jobs)
+def save(jobs, errors=()):
+    write_html(jobs, errors)
     DATA.write_text(json.dumps(jobs, ensure_ascii=False, indent=2), encoding="utf-8")
     lines = ["# 접수 중인 채용 공고", ""]
     for j in sorted(filter(is_open, jobs.values()), key=lambda j: j["date"], reverse=True):
@@ -163,10 +165,15 @@ def main():
     jobs = json.loads(DATA.read_text(encoding="utf-8")) if DATA.exists() else {}
     found, errors = {}, []
     for site in SITES:
-        try:
-            found.update(fetch(site))
-        except Exception as e:
-            errors.append(f'{site["name"]}: {e}')
+        for attempt in range(3):   # 일시적인 접속 오류는 두 번 더 시도
+            try:
+                found.update(fetch(site))
+                break
+            except Exception as e:
+                if attempt == 2:
+                    errors.append(f'{site["name"]}: {e}')
+                else:
+                    time.sleep(10)
 
     new = {k: v for k, v in found.items() if k not in jobs}
     stamp = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
@@ -177,7 +184,7 @@ def main():
         for j in filter(is_open, new.values()):
             print(j["date"], j["site"], j["title"], j["link"])
     else:
-        save(jobs)
+        save(jobs, errors)
 
     print(f"새 공고 {len(new)}건, 오류 {len(errors)}건")
     if errors:
